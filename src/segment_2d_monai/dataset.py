@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import torch
 from monai.data import DataLoader, Dataset
 from monai.transforms import (
     Compose,
     EnsureChannelFirstd,
     EnsureTyped,
+    Lambdad,
     LoadImaged,
     RandFlipd,
     RandGaussianNoised,
@@ -38,15 +40,40 @@ def split_data(
     return data_dicts[:train_size], data_dicts[train_size:]
 
 
+def to_binary_label(label: torch.Tensor) -> torch.Tensor:
+    """Masks are stored as RGB (3 identical channels); keep one channel and binarize.
+
+    Handles both 0/255 masks (with faint JPEG-style noise around 0) and already-binary 0/1 masks.
+    """
+    if label.shape[0] > 1:
+        label = label[:1]
+    if label.max() <= 1:
+        return label.float()
+    return (label > 127).float()
+
+
 def build_train_transforms() -> Compose:
     return Compose(
         [
             LoadImaged(keys=["image", "label"], reader="PILReader", reverse_indexing=False),
             EnsureChannelFirstd(keys=["image", "label"]),
             ScaleIntensityd(keys=["image"]),
+            Lambdad(keys=["label"], func=to_binary_label),
             RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=[0, 1]),
-            RandZoomd(keys=["image", "label"], min_zoom=0.8, max_zoom=1.2, prob=0.5),
-            RandRotated(keys=["image", "label"], range_x=15, prob=0.5, keep_size=True),
+            RandZoomd(
+                keys=["image", "label"],
+                min_zoom=0.8,
+                max_zoom=1.2,
+                prob=0.5,
+                mode=("bilinear", "nearest"),
+            ),
+            RandRotated(
+                keys=["image", "label"],
+                range_x=15,
+                prob=0.5,
+                keep_size=True,
+                mode=("bilinear", "nearest"),
+            ),
             RandGaussianNoised(keys=["image"], prob=0.2, mean=0.0, std=0.1),
             EnsureTyped(keys=["image", "label"]),
         ]
@@ -59,6 +86,7 @@ def build_validate_transforms() -> Compose:
             LoadImaged(keys=["image", "label"], reader="PILReader", reverse_indexing=False),
             EnsureChannelFirstd(keys=["image", "label"]),
             ScaleIntensityd(keys=["image"]),
+            Lambdad(keys=["label"], func=to_binary_label),
             EnsureTyped(keys=["image", "label"]),
         ]
     )
