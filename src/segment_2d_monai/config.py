@@ -44,7 +44,7 @@ class Config(BaseModel):
     val_num_workers: NonNegativeInt = 4
 
     # Directory holding the new_image/ and new_mask/ subfolders.
-    data_root: Path = Path("/home/neo/data/merge")
+    data_root: Path = Path("data")
     # TensorBoard and checkpoint output directory.
     log_dir: Path = Path("runs/monai_seg_logs")
 
