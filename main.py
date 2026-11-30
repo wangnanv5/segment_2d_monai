@@ -6,6 +6,7 @@ from pathlib import Path
 
 import click
 import torch
+from loguru import logger
 from monai.losses import DiceCELoss
 from monai.metrics import DiceMetric
 from monai.networks.nets import DynUNet
@@ -49,7 +50,7 @@ def main(config_path: Path) -> None:
     cfg = Config.from_yaml(config_path)
 
     set_determinism(seed=42)
-    device = torch.device("cuda:1" if torch.cuda.is_available() else "cpu")
+    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
     train_loader, validate_loader = build_loaders(cfg)
     model = build_model(cfg, device)
@@ -96,9 +97,9 @@ def main(config_path: Path) -> None:
             best_metric = metric
             best_metric_epoch = epoch + 1
             torch.save(model.state_dict(), CHECKPOINT_NAME)
-            print(f"--> Saved New Best Model with Dice: {best_metric:.4f}")
+            logger.info(f"--> Saved New Best Model with Dice: {best_metric:.4f}")
 
-    print(f"训练完成！最高 Dice 精度: {best_metric:.4f} 出现在第 {best_metric_epoch} 代。")
+    logger.info(f"训练完成！最高 Dice 精度: {best_metric:.4f} 出现在第 {best_metric_epoch} 代。")
     writer.close()
 
 

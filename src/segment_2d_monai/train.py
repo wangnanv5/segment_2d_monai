@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import torch
+from loguru import logger
 from monai.data import DataLoader
 from monai.networks.nets import DynUNet
 from torch.utils.tensorboard import SummaryWriter
@@ -53,7 +54,7 @@ def train_epoch(
 
     lr_scheduler.step()
     epoch_loss /= len(train_loader)
-    print(f"Epoch {epoch + 1}/{epochs}, Train Loss: {epoch_loss:.4f}")
+    logger.info(f"Epoch {epoch + 1}/{epochs}, Train Loss: {epoch_loss:.4f}")
 
     writer.add_scalar("Train/Loss", epoch_loss, epoch)
     return epoch_loss
