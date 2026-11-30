@@ -23,9 +23,6 @@ dependencies = [
     "tqdm>=4.66.5",
 ]
 
-[project.scripts]
-segment-2d-monai = "segment_2d_monai:main"
-
 [[tool.uv.index]]
 url = "https://pypi.tuna.tsinghua.edu.cn/simple"
 default = true

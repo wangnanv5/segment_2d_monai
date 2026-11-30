@@ -13,6 +13,22 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 
 PyTorch wheels come from the `cu128` index configured in `pyproject.toml`; other packages default to a PyPI mirror. To use CPU-only PyTorch, switch the index to `https://download.pytorch.org/whl/cpu` and re-run `uv sync`.
 
+## Usage
+
+```bash
+uv run python main.py -c configs/default.yaml
+```
+
+```
+main.py                     # 组装模型/优化器/数据，跑 epoch 循环，保存 best checkpoint
+configs/default.yaml        # 实验配置
+src/segment_2d_monai/
+  config.py                 # Pydantic 校验 + YAML 读写
+  dataset.py                # 文件配对、9:1 划分、transforms、DataLoader
+  train.py                  # 单个 epoch 的训练与深监督加权 loss
+  val.py                    # 验证、Dice 指标、TensorBoard 可视化
+```
+
 ## Configuration
 
 `configs/default.yaml` holds the settings; `segment_2d_monai.config.Config` validates them with Pydantic.

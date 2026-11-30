@@ -1,4 +1,7 @@
-# Effective training configuration (override per experiment with -c/--set or Config.from_yaml(..., k=v)).
+# Effective training configuration (override per experiment with Config.from_yaml(..., k=v)).
+
+DATA_ROOT: /home/neo/data/merge
+LOG_DIR: runs/monai_seg_logs
 
 ROI_SIZE: [512, 512]
 BATCH_SIZE: 10

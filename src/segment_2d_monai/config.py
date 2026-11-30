@@ -1,10 +1,3 @@
-"""Typed configuration for 2D segmentation, validated by Pydantic and stored as YAML.
-
-Field names are lowercase in Python (`cfg.roi_size`); the YAML keys are mapped to
-uppercase (`ROI_SIZE`) so experiment files read like the constants used in papers
-and training logs. Both spellings are accepted on input.
-"""
-
 from __future__ import annotations
 
 from pathlib import Path
@@ -15,15 +8,6 @@ from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Positi
 
 
 class Config(BaseModel):
-    """Global training configuration.
-
-    Examples
-    --------
-    >>> cfg = Config.from_yaml("configs/default.yaml", epochs=10)
-    >>> cfg.roi_size, cfg.batch_size
-    ((512, 512), 10)
-    """
-
     model_config = ConfigDict(
         alias_generator=AliasGenerator(
             validation_alias=lambda field: AliasChoices(field.upper(), field),
@@ -39,6 +23,11 @@ class Config(BaseModel):
     epochs: PositiveInt = 1000
     # Background + foreground for binary segmentation.
     num_classes: PositiveInt = 2
+
+    # Directory holding the new_image/ and new_mask/ subfolders.
+    data_root: Path = Path("/home/neo/data/merge")
+    # TensorBoard and checkpoint output directory.
+    log_dir: Path = Path("runs/monai_seg_logs")
 
     @field_validator("roi_size")
     @classmethod
