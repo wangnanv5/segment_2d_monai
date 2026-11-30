@@ -23,7 +23,7 @@ CHECKPOINT_NAME = "best_metric_model.pth"
 def build_model(cfg: Config, device: torch.device) -> DynUNet:
     return DynUNet(
         spatial_dims=2,
-        in_channels=3,
+        in_channels=cfg.in_channels,
         out_channels=cfg.num_classes,
         kernel_size=[3, 3, 3, 3, 3],
         strides=[1, 2, 2, 2, 2],
@@ -48,7 +48,7 @@ def main() -> None:
     model = build_model(cfg, device)
 
     loss_function = DiceCELoss(to_onehot_y=True, softmax=True)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=1e-3, weight_decay=1e-5)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
     lr_scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=cfg.epochs)
     scaler = torch.amp.GradScaler()
     dice_metric = DiceMetric(include_background=False, reduction="mean")

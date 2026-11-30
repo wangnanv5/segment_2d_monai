@@ -4,7 +4,17 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, PositiveInt, field_validator
+from pydantic import (
+    AliasChoices,
+    AliasGenerator,
+    BaseModel,
+    ConfigDict,
+    NonNegativeFloat,
+    NonNegativeInt,
+    PositiveFloat,
+    PositiveInt,
+    field_validator,
+)
 
 
 class Config(BaseModel):
@@ -23,6 +33,15 @@ class Config(BaseModel):
     epochs: PositiveInt = 1000
     # Background + foreground for binary segmentation.
     num_classes: PositiveInt = 2
+
+    # Model input channels (RGB images -> 3) and output channels (= num_classes).
+    in_channels: PositiveInt = 3
+    # AdamW hyper-parameters.
+    lr: PositiveFloat = 1e-3
+    weight_decay: NonNegativeFloat = 1e-5
+    # DataLoader workers for the training and validation loaders.
+    num_workers: NonNegativeInt = 16
+    val_num_workers: NonNegativeInt = 4
 
     # Directory holding the new_image/ and new_mask/ subfolders.
     data_root: Path = Path("/home/neo/data/merge")

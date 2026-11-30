@@ -42,6 +42,9 @@ print(cfg.roi_size, cfg.batch_size, cfg.epochs, cfg.num_classes)   # (512, 512) 
 cfg.to_yaml("runs/exp1/config.yaml")                        # snapshot what a run actually used
 ```
 
+All training hyper-parameters live in the YAML: `ROI_SIZE`, `BATCH_SIZE`, `EPOCHS`, `NUM_CLASSES`,
+`IN_CHANNELS`, `LR`, `WEIGHT_DECAY`, `NUM_WORKERS`, `VAL_NUM_WORKERS`, plus `DATA_ROOT` and `LOG_DIR`.
+
 Keys can be written as `ROI_SIZE` (canonical, emitted by `to_yaml`) or `roi_size`; unknown keys,
 wrong types and out-of-range values fail at load time instead of mid-training.
 

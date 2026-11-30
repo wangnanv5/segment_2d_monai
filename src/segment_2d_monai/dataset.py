@@ -74,7 +74,7 @@ def build_loaders(cfg: Config) -> tuple[DataLoader, DataLoader]:
         train_dataset,
         batch_size=cfg.batch_size,
         shuffle=True,
-        num_workers=16,
+        num_workers=cfg.num_workers,
         pin_memory=True,
     )
 
@@ -82,7 +82,7 @@ def build_loaders(cfg: Config) -> tuple[DataLoader, DataLoader]:
     validate_loader = DataLoader(
         validate_dataset,
         batch_size=1,
-        num_workers=4,
+        num_workers=cfg.val_num_workers,
         pin_memory=True,
     )
 
