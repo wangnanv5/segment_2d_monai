@@ -8,3 +8,11 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Data and experiment outputs
+data/
+runs/
+logs/
+*.pth
+*.pt
+.DS_Store
