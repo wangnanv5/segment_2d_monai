@@ -12,6 +12,13 @@ from torch.utils.tensorboard import SummaryWriter
 MAX_VISUAL_IMAGES = 2
 
 
+def to_rgb(tensor: torch.Tensor) -> torch.Tensor:
+    """Expand a single-channel mask to 3 channels so it can be concatenated with the RGB input."""
+    if tensor.shape[0] == 1:
+        return tensor.expand(3, -1, -1)
+    return tensor
+
+
 def build_post_transforms(num_classes: int) -> tuple[Compose, Compose]:
     """Post transforms for predictions (softmax + argmax) and labels (one-hot)."""
     post_pred = Compose([Activations(softmax=True), AsDiscrete(argmax=True, to_onehot=num_classes)])
@@ -47,9 +54,16 @@ def validate(
                     / (num_classes - 1)
                 )
 
-                writer.add_image(f"Val_Samples/Sample_{val_step}/1_Input", img_tensor, epoch)
-                writer.add_image(f"Val_Samples/Sample_{val_step}/2_Ground_Truth", label_tensor, epoch)
-                writer.add_image(f"Val_Samples/Sample_{val_step}/3_Prediction", pred_tensor, epoch)
+                # One row per sample: [input | ground truth | prediction]
+                row = torch.cat(
+                    [
+                        to_rgb(img_tensor),
+                        to_rgb(label_tensor),
+                        to_rgb(pred_tensor),
+                    ],
+                    dim=-1,
+                )
+                writer.add_image(f"Val_Samples/Sample_{val_step}", row, epoch)
 
             val_outputs_list = [post_pred(i) for i in decollate_batch(val_outputs)]
             val_labels_list = [post_label(i) for i in decollate_batch(val_labels)]
