@@ -19,8 +19,8 @@ from monai.transforms import (
 
 from .config import Config
 
-IMAGE_SUBDIR = "new_image"
-MASK_SUBDIR = "new_mask"
+IMAGE_SUBDIR = "images"
+MASK_SUBDIR = "masks"
 TRAIN_RATIO = 0.9
 
 
@@ -64,10 +64,21 @@ def build_validate_transforms() -> Compose:
     )
 
 
+def build_validate_loader(cfg: Config, batch_size: int = 2) -> DataLoader:
+    """Validation split with the deterministic transforms; also used for inference."""
+    _, validate_files = split_data(build_data_list(cfg.data_root))
+    validate_dataset = Dataset(data=validate_files, transform=build_validate_transforms())
+    return DataLoader(
+        validate_dataset,
+        batch_size=batch_size,
+        num_workers=cfg.val_num_workers,
+        pin_memory=True,
+    )
+
+
 def build_loaders(cfg: Config) -> tuple[DataLoader, DataLoader]:
-    """Build the shuffled training loader and the single-sample validation loader."""
-    data_dicts = build_data_list(cfg.data_root)
-    train_files, validate_files = split_data(data_dicts)
+    """Build the shuffled training loader and the validation loader."""
+    train_files, _ = split_data(build_data_list(cfg.data_root))
 
     train_dataset = Dataset(data=train_files, transform=build_train_transforms())
     train_loader = DataLoader(
@@ -78,12 +89,4 @@ def build_loaders(cfg: Config) -> tuple[DataLoader, DataLoader]:
         pin_memory=True,
     )
 
-    validate_dataset = Dataset(data=validate_files, transform=build_validate_transforms())
-    validate_loader = DataLoader(
-        validate_dataset,
-        batch_size=1,
-        num_workers=cfg.val_num_workers,
-        pin_memory=True,
-    )
-
-    return train_loader, validate_loader
+    return train_loader, build_validate_loader(cfg)

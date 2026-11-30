@@ -16,7 +16,9 @@ PyTorch wheels come from the `cu128` index configured in `pyproject.toml`; other
 ## Usage
 
 ```bash
-uv run python main.py -c configs/default.yaml
+uv run python main.py train -c configs/default.yaml          # 训练，最优权重存为 best_metric_model.pth
+uv run python main.py test -c configs/default.yaml \         # 推理：加载权重，掩码写到 runs/predictions
+    -w best_metric_model.pth -o runs/predictions
 ```
 
 ```
@@ -27,6 +29,7 @@ src/segment_2d_monai/
   dataset.py                # 文件配对、9:1 划分、transforms、DataLoader
   train.py                  # 单个 epoch 的训练与深监督加权 loss
   val.py                    # 验证、Dice 指标、TensorBoard 可视化
+  infer.py                  # 加载 checkpoint，输出预测掩码 PNG
 ```
 
 ## Configuration

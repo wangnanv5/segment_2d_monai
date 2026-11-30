@@ -1,4 +1,4 @@
-"""Entry point: assemble model/optimizer/loaders from the YAML config and run the epoch loop."""
+"""CLI entry point: `train` fits a model, `test` runs inference with a saved checkpoint."""
 
 from __future__ import annotations
 
@@ -14,11 +14,26 @@ from monai.utils import set_determinism
 from torch.utils.tensorboard import SummaryWriter
 
 from segment_2d_monai.config import Config
-from segment_2d_monai.dataset import build_loaders
+from segment_2d_monai.dataset import build_loaders, build_validate_loader
+from segment_2d_monai.infer import load_checkpoint, predict
 from segment_2d_monai.train import train_epoch
 from segment_2d_monai.val import build_post_transforms, validate
 
 CHECKPOINT_NAME = "best_metric_model.pth"
+
+CONFIG_OPTION = click.option(
+    "-c",
+    "--config",
+    "config_path",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=Path("configs/default.yaml"),
+    show_default=True,
+    help="YAML config file.",
+)
+
+
+def get_device() -> torch.device:
+    return torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
 
 
 def build_model(cfg: Config, device: torch.device) -> DynUNet:
@@ -35,22 +50,19 @@ def build_model(cfg: Config, device: torch.device) -> DynUNet:
     ).to(device)
 
 
-@click.command()
-@click.option(
-    "-c",
-    "--config",
-    "config_path",
-    type=click.Path(exists=True, dir_okay=False, path_type=Path),
-    default=Path("configs/default.yaml"),
-    show_default=True,
-    help="YAML config file.",
-)
-def main(config_path: Path) -> None:
+@click.group()
+def cli() -> None:
+    """2D medical image segmentation with MONAI."""
+
+
+@cli.command()
+@CONFIG_OPTION
+def train(config_path: Path) -> None:
     """Train 2D segmentation with MONAI."""
     cfg = Config.from_yaml(config_path)
 
     set_determinism(seed=42)
-    device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    device = get_device()
 
     train_loader, validate_loader = build_loaders(cfg)
     model = build_model(cfg, device)
@@ -103,5 +115,36 @@ def main(config_path: Path) -> None:
     writer.close()
 
 
+@cli.command()
+@CONFIG_OPTION
+@click.option(
+    "-w",
+    "--weights",
+    "weights_path",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=Path(CHECKPOINT_NAME),
+    show_default=True,
+    help="Checkpoint saved by the train command.",
+)
+@click.option(
+    "-o",
+    "--output-dir",
+    type=click.Path(file_okay=False, path_type=Path),
+    default=Path("runs/predictions"),
+    show_default=True,
+    help="Where the predicted masks are written.",
+)
+def test(config_path: Path, weights_path: Path, output_dir: Path) -> None:
+    """Run inference on the validation split with a saved checkpoint."""
+    cfg = Config.from_yaml(config_path)
+
+    device = get_device()
+    model = build_model(cfg, device)
+    load_checkpoint(model, weights_path)
+
+    loader = build_validate_loader(cfg, batch_size=1)
+    predict(model, loader, device, cfg.num_classes, output_dir)
+
+
 if __name__ == "__main__":
-    main()
+    cli()
