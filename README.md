@@ -13,8 +13,25 @@ uv run python -c "import torch; print(torch.__version__, torch.cuda.is_available
 
 PyTorch wheels come from the `cu128` index configured in `pyproject.toml`; other packages default to a PyPI mirror. To use CPU-only PyTorch, switch the index to `https://download.pytorch.org/whl/cpu` and re-run `uv sync`.
 
+## Configuration
+
+`configs/default.yaml` holds the settings; `segment_2d_monai.config.Config` validates them with Pydantic.
+
+```python
+from segment_2d_monai.config import Config
+
+cfg = Config.from_yaml("configs/default.yaml", epochs=10)   # kwargs override the YAML
+print(cfg.roi_size, cfg.batch_size, cfg.epochs, cfg.num_classes)   # (512, 512) 10 10 2
+
+cfg.to_yaml("runs/exp1/config.yaml")                        # snapshot what a run actually used
+```
+
+Keys can be written as `ROI_SIZE` (canonical, emitted by `to_yaml`) or `roi_size`; unknown keys,
+wrong types and out-of-range values fail at load time instead of mid-training.
+
 ## Stack
 
 - torch / torchvision 2.11.0+cu128
 - monai 1.6
 - nibabel, scipy, scikit-image, matplotlib, pandas, einops, tqdm, tensorboard
+- pydantic + pyyaml (config)
