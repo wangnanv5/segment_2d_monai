@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-import argparse
 from pathlib import Path
 
+import click
 import torch
 from monai.losses import DiceCELoss
 from monai.metrics import DiceMetric
@@ -34,12 +34,19 @@ def build_model(cfg: Config, device: torch.device) -> DynUNet:
     ).to(device)
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Train 2D segmentation with MONAI.")
-    parser.add_argument("-c", "--config", type=Path, default=Path("configs/default.yaml"))
-    args = parser.parse_args()
-
-    cfg = Config.from_yaml(args.config)
+@click.command()
+@click.option(
+    "-c",
+    "--config",
+    "config_path",
+    type=click.Path(exists=True, dir_okay=False, path_type=Path),
+    default=Path("configs/default.yaml"),
+    show_default=True,
+    help="YAML config file.",
+)
+def main(config_path: Path) -> None:
+    """Train 2D segmentation with MONAI."""
+    cfg = Config.from_yaml(config_path)
 
     set_determinism(seed=42)
     device = torch.device("cuda:1" if torch.cuda.is_available() else "cpu")
