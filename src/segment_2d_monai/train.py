@@ -10,7 +10,14 @@ from torch.utils.tensorboard import SummaryWriter
 
 
 def deep_supervision_loss(outputs: torch.Tensor, labels: torch.Tensor, loss_function) -> torch.Tensor:
-    """Weight each deep-supervision head by 0.5**i, normalized to sum to 1."""
+    """Weight each deep-supervision head by 0.5**i, normalized to sum to 1.
+
+    DynUNet with deep supervision returns stacked heads (B, heads, C, H, W); plain networks
+    (e.g. smp.DeepLabV3Plus) return (B, C, H, W), in which case there is nothing to weight.
+    """
+    if outputs.dim() == 4:
+        return loss_function(outputs, labels)
+
     preds_unbind = torch.unbind(outputs, dim=1)
     weights = [0.5**i for i in range(len(preds_unbind))]
     weights = [weight / sum(weights) for weight in weights]

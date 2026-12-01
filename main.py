@@ -13,6 +13,8 @@ from monai.networks.nets import DynUNet
 from monai.utils import set_determinism
 from torch.utils.tensorboard import SummaryWriter
 
+import segmentation_models_pytorch as smp
+
 from segment_2d_monai.config import Config
 from segment_2d_monai.dataset import build_loaders, build_validate_loader
 from segment_2d_monai.infer import load_checkpoint, predict
@@ -49,6 +51,18 @@ def build_model(cfg: Config, device: torch.device) -> DynUNet:
         res_block=True,
     ).to(device)
 
+def build_other_model(cfg: Config, device: torch.device) -> smp.DeepLabV3Plus:
+    """DeepLabV3+ with an ImageNet-pretrained encoder (the notebook's model).
+
+    activation is None so the network returns logits: DiceCELoss applies softmax itself,
+    and the post transforms in val.py expect logits as well.
+    """
+    return smp.DeepLabV3Plus(
+        encoder_name="resnet50",
+        encoder_weights="imagenet",
+        classes=cfg.num_classes,
+        activation=None,
+    ).to(device)
 
 @click.group()
 def cli() -> None:
@@ -65,7 +79,8 @@ def train(config_path: Path) -> None:
     device = get_device()
 
     train_loader, validate_loader = build_loaders(cfg)
-    model = build_model(cfg, device)
+    # model = build_model(cfg, device)
+    model = build_other_model(cfg, device)
 
     loss_function = DiceCELoss(to_onehot_y=True, softmax=True)
     optimizer = torch.optim.AdamW(model.parameters(), lr=cfg.lr, weight_decay=cfg.weight_decay)
