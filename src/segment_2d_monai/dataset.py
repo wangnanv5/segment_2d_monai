@@ -12,6 +12,7 @@ from monai.transforms import (
     EnsureTyped,
     Lambdad,
     LoadImaged,
+    NormalizeIntensityd,
     RandFlipd,
     RandGaussianNoised,
     RandRotated,
@@ -24,6 +25,10 @@ from .config import Config
 IMAGE_SUBDIR = "images"
 MASK_SUBDIR = "masks"
 TRAIN_RATIO = 0.9
+
+# ImageNet statistics, the same constants smp.encoders.get_preprocessing_fn("resnet50", "imagenet") uses.
+IMAGENET_MEAN = (0.485, 0.456, 0.406)
+IMAGENET_STD = (0.229, 0.224, 0.225)
 
 
 def build_data_list(data_root: Path) -> list[dict[str, Path]]:
@@ -92,10 +97,68 @@ def build_validate_transforms() -> Compose:
     )
 
 
+def build_train_transforms_png() -> Compose:
+    """Same augmentations as build_train_transforms, but normalized for an ImageNet-pretrained encoder.
+
+    PNG pixels arrive as 0..255; they are divided by 255 first (so the Gaussian noise keeps its
+    original 0..1 magnitude), then mean/std normalized per channel.
+    """
+    return Compose(
+        [
+            LoadImaged(keys=["image", "label"], reader="PILReader", reverse_indexing=False),
+            EnsureChannelFirstd(keys=["image", "label"]),
+            Lambdad(keys=["label"], func=to_binary_label),
+            RandFlipd(keys=["image", "label"], prob=0.5, spatial_axis=[0, 1]),
+            RandZoomd(
+                keys=["image", "label"],
+                min_zoom=0.8,
+                max_zoom=1.2,
+                prob=0.5,
+                mode=("bilinear", "nearest"),
+            ),
+            RandRotated(
+                keys=["image", "label"],
+                range_x=15,
+                prob=0.5,
+                keep_size=True,
+                mode=("bilinear", "nearest"),
+            ),
+            ScaleIntensityd(keys=["image"], factor=1.0 / 255.0),
+            RandGaussianNoised(keys=["image"], prob=0.2, mean=0.0, std=0.1),
+            NormalizeIntensityd(
+                keys=["image"],
+                subtrahend=IMAGENET_MEAN,
+                divisor=IMAGENET_STD,
+                channel_wise=True,
+            ),
+            EnsureTyped(keys=["image", "label"]),
+        ]
+    )
+
+
+def build_validate_transforms_png() -> Compose:
+    """Deterministic PNG pipeline with ImageNet normalization, for validation and inference."""
+    return Compose(
+        [
+            LoadImaged(keys=["image", "label"], reader="PILReader", reverse_indexing=False),
+            EnsureChannelFirstd(keys=["image", "label"]),
+            Lambdad(keys=["label"], func=to_binary_label),
+            ScaleIntensityd(keys=["image"], factor=1.0 / 255.0),
+            NormalizeIntensityd(
+                keys=["image"],
+                subtrahend=IMAGENET_MEAN,
+                divisor=IMAGENET_STD,
+                channel_wise=True,
+            ),
+            EnsureTyped(keys=["image", "label"]),
+        ]
+    )
+
+
 def build_validate_loader(cfg: Config, batch_size: int = 2) -> DataLoader:
     """Validation split with the deterministic transforms; also used for inference."""
     _, validate_files = split_data(build_data_list(cfg.data_root))
-    validate_dataset = Dataset(data=validate_files, transform=build_validate_transforms())
+    validate_dataset = Dataset(data=validate_files, transform=build_validate_transforms_png())
     return DataLoader(
         validate_dataset,
         batch_size=batch_size,
@@ -108,7 +171,7 @@ def build_loaders(cfg: Config) -> tuple[DataLoader, DataLoader]:
     """Build the shuffled training loader and the validation loader."""
     train_files, _ = split_data(build_data_list(cfg.data_root))
 
-    train_dataset = Dataset(data=train_files, transform=build_train_transforms())
+    train_dataset = Dataset(data=train_files, transform=build_train_transforms_png())
     train_loader = DataLoader(
         train_dataset,
         batch_size=cfg.batch_size,
